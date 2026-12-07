@@ -1,0 +1,7 @@
+.venv/
+.vault-pass
+*.retry
+reports/*
+!reports/.gitkeep
+*.log
+.DS_Store
