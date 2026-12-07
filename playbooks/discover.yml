@@ -1,0 +1,50 @@
+---
+- name: Discover Linux hosts and selected software
+  hosts: linux
+  gather_facts: true
+  become: false
+
+  tasks:
+    - name: Show host identity and OS
+      ansible.builtin.debug:
+        msg:
+          hostname: "{{ inventory_hostname }}"
+          fqdn: "{{ ansible_facts.fqdn | default('unknown') }}"
+          distribution: "{{ ansible_facts.distribution | default('unknown') }}"
+          version: "{{ ansible_facts.distribution_version | default('unknown') }}"
+          family: "{{ ansible_facts.os_family | default('unknown') }}"
+          architecture: "{{ ansible_facts.architecture | default('unknown') }}"
+          kernel: "{{ ansible_facts.kernel | default('unknown') }}"
+          kernel_release: "{{ ansible_facts.kernel | default('unknown') }}"
+
+          
+    - name: Query installed package versions (Debian family)
+      ansible.builtin.shell: |
+        set -o pipefail
+        dpkg-query -W -f='${binary:Package}\t${Version}\n' 2>/dev/null |
+        grep -Ei '^(zabbix-agent2|docker-ce|docker.io|kubelet|ansible|filebeat|prometheus-node-exporter)(:|[[:space:]])' || true
+      args:
+        executable: /bin/bash
+      register: discovered_packages_debian
+      changed_when: false
+      failed_when: false
+      when: ansible_facts.os_family == "Debian"
+
+    - name: Query installed package versions (RedHat family)
+      ansible.builtin.shell: |
+        rpm -qa --qf '%{NAME}\t%{VERSION}-%{RELEASE}\n' |
+        grep -Ei '^(zabbix-agent2|docker-ce|docker|kubelet|ansible|filebeat|node_exporter)(-|$)' || true
+      args:
+        executable: /bin/bash
+      register: discovered_packages_rhel
+      changed_when: false
+      failed_when: false
+      when: ansible_facts.os_family == "RedHat"
+
+    - name: Show discovered packages
+      ansible.builtin.debug:
+        msg:
+          installed_packages: >-
+            {{ discovered_packages_debian.stdout_lines
+               if ansible_facts.os_family == 'Debian'
+               else discovered_packages_rhel.stdout_lines | default([]) }}

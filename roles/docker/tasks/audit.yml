@@ -1,0 +1,32 @@
+---
+- name: Check Docker package facts
+  ansible.builtin.package_facts:
+    manager: auto
+
+- name: Check Docker service
+  ansible.builtin.command: systemctl is-active docker
+  register: docker_service_audit
+  changed_when: false
+  failed_when: false
+
+- name: Check Docker version
+  ansible.builtin.command: docker --version
+  register: docker_version_audit
+  changed_when: false
+  failed_when: false
+
+- name: Inspect Docker daemon configuration metadata
+  ansible.builtin.stat:
+    path: /etc/docker/daemon.json
+    get_checksum: true
+  register: docker_config_stat
+
+- name: Report Docker audit
+  ansible.builtin.debug:
+    msg:
+      host: "{{ inventory_hostname }}"
+      service_state: "{{ docker_service_audit.stdout | default('not available') }}"
+      cli_version: "{{ docker_version_audit.stdout | default('not installed') }}"
+      daemon_config_exists: "{{ docker_config_stat.stat.exists | default(false) }}"
+      daemon_config_mode: "{{ docker_config_stat.stat.mode | default('unknown') }}"
+      daemon_config_sha256: "{{ docker_config_stat.stat.checksum | default('unavailable') }}"

@@ -1,0 +1,42 @@
+---
+- name: Validate supported operating system family
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.os_family in ['Debian', 'RedHat']
+    fail_msg: "This starter role supports Debian-family and RedHat-family systems only."
+
+- name: Build package specification
+  ansible.builtin.set_fact:
+    _zabbix_agent2_package_spec: >-
+      {{ zabbix_agent2_package_name
+         ~ (('=' ~ zabbix_agent2_package_version) if (zabbix_agent2_package_version | length > 0) else '') }}
+
+- name: Install Zabbix Agent 2 from configured package repositories
+  ansible.builtin.package:
+    name: "{{ _zabbix_agent2_package_spec }}"
+    state: present
+
+- name: Ensure Zabbix Agent 2 configuration directory exists
+  ansible.builtin.file:
+    path: "{{ zabbix_agent2_config_path | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Configure Zabbix Agent 2
+  ansible.builtin.template:
+    src: zabbix_agent2.conf.j2
+    dest: "{{ zabbix_agent2_config_path }}"
+    owner: root
+    group: zabbix
+    mode: "0640"
+    backup: true
+  notify: Restart Zabbix Agent 2
+
+- name: Enable and start Zabbix Agent 2
+  ansible.builtin.service:
+    name: "{{ zabbix_agent2_service_name }}"
+    state: "{{ zabbix_agent2_service_state }}"
+    enabled: "{{ zabbix_agent2_service_enabled }}"
+  when: zabbix_agent2_manage_service | bool

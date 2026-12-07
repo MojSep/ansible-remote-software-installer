@@ -1,0 +1,32 @@
+---
+# Global behavior
+software_install_become: true
+
+# Discovery/audit selection
+audit_zabbix_agent2: true
+audit_docker: true
+audit_kubelet: true
+audit_ansible: true
+
+# Zabbix Agent 2 installation/configuration
+zabbix_agent2_enabled: false
+zabbix_agent2_package_name: zabbix-agent2
+zabbix_agent2_service_name: zabbix-agent2
+zabbix_agent2_config_path: /etc/zabbix/zabbix_agent2.conf
+
+# Set at least one server endpoint before enabling installation.
+zabbix_server: "127.0.0.1"
+zabbix_server_active: ""
+zabbix_agent2_hostname: "{{ inventory_hostname }}"
+zabbix_agent2_listen_port: 10050
+zabbix_agent2_log_file: /var/log/zabbix/zabbix_agent2.log
+
+# The starter role uses packages from repositories already configured
+# on the managed host. Configure the official Zabbix repository separately
+# if the package is not available in the OS repositories.
+zabbix_agent2_manage_service: true
+zabbix_agent2_service_state: started
+zabbix_agent2_service_enabled: true
+
+# Example optional package version pin. Leave empty for package-manager default.
+zabbix_agent2_package_version: ""

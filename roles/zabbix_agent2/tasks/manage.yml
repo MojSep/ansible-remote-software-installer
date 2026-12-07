@@ -1,0 +1,11 @@
+---
+- name: Validate requested Zabbix Agent 2 action
+  ansible.builtin.assert:
+    that:
+      - zabbix_agent2_action in ['started', 'stopped', 'restarted', 'reloaded']
+    fail_msg: "Set zabbix_agent2_action to started, stopped, restarted, or reloaded."
+
+- name: Manage Zabbix Agent 2 service
+  ansible.builtin.service:
+    name: "{{ zabbix_agent2_service_name }}"
+    state: "{{ zabbix_agent2_action }}"

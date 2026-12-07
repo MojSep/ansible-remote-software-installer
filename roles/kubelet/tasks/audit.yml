@@ -1,0 +1,150 @@
+---
+- name: Check kubelet package facts
+  ansible.builtin.package_facts:
+    manager: auto
+
+- name: Inspect possible kubelet binary paths
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /usr/bin/kubelet
+    - /usr/local/bin/kubelet
+    - /usr/sbin/kubelet
+    - /usr/local/sbin/kubelet
+  register: kubelet_binary_stats
+
+- name: Inspect possible kubelet systemd unit paths
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /etc/systemd/system/kubelet.service
+    - /usr/lib/systemd/system/kubelet.service
+    - /lib/systemd/system/kubelet.service
+  register: kubelet_unit_stats
+
+- name: Read kubelet systemd properties
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - show
+      - kubelet
+      - --no-page
+      -  --property=LoadState,ActiveState,UnitFileState,FragmentPath
+  register: kubelet_systemd_audit
+  changed_when: false
+  failed_when: false
+
+- name: Check kubelet binary version
+  ansible.builtin.command:
+    argv:
+      - kubelet
+      - --version
+  register: kubelet_version_audit
+  changed_when: false
+  failed_when: false
+
+- name: Inspect kubelet configuration paths
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /var/lib/kubelet/config.yaml
+    - /etc/kubernetes/kubelet.conf
+    - /etc/default/kubelet
+    - /etc/sysconfig/kubelet
+  register: kubelet_config_stats
+
+- name: Report kubelet audit summary
+  ansible.builtin.debug:
+    msg:
+      host: "{{ inventory_hostname }}"
+
+      package_installed: "{{ 'kubelet' in ansible_facts.packages }}"
+
+      package_version: >-
+        {{
+          ansible_facts.packages['kubelet'][0].version
+          if 'kubelet' in ansible_facts.packages
+          else 'not installed or not managed by package manager'
+        }}
+
+      binary_available: "{{ kubelet_version_audit.rc == 0 }}"
+
+      binary_path: >-
+        {{
+          (
+            kubelet_binary_stats.results
+            | selectattr('stat.exists')
+            | map(attribute='item')
+            | list
+            | first
+          ) | default('not found')
+        }}
+
+      binary_version: >-
+        {{
+          kubelet_version_audit.stdout
+          if kubelet_version_audit.rc == 0
+          else 'not available'
+        }}
+
+      service_exists: >-
+        {{
+          (
+            kubelet_systemd_audit.stdout
+            | regex_findall('(?m)^LoadState=(.*)$')
+            | first
+            | default('not-found')
+          ) == 'loaded'
+        }}
+
+      service_load_state: >-
+        {{
+          kubelet_systemd_audit.stdout
+          | regex_findall('(?m)^LoadState=(.*)$')
+          | first
+          | default('unknown')
+        }}
+
+      service_state: >-
+        {{
+          kubelet_systemd_audit.stdout
+          | regex_findall('(?m)^ActiveState=(.*)$')
+          | first
+          | default('unknown')
+        }}
+
+      service_enabled: >-
+        {{
+          kubelet_systemd_audit.stdout
+          | regex_findall('(?m)^UnitFileState=(.*)$')
+          | first
+          | default('unknown')
+        }}
+
+      service_unit_path: >-
+        {{
+          kubelet_systemd_audit.stdout
+          | regex_findall('(?m)^FragmentPath=(.*)$')
+          | first
+          | default('unknown')
+        }}
+
+      config_file_count: >-
+        {{
+          kubelet_config_stats.results
+          | selectattr('stat.exists')
+          | list
+          | length
+        }}
+
+- name: Report kubelet configuration files
+  ansible.builtin.debug:
+    msg:
+      path: "{{ item.item }}"
+      exists: "{{ item.stat.exists | default(false) }}"
+      owner: "{{ item.stat.pw_name | default('unknown') }}"
+      group: "{{ item.stat.gr_name | default('unknown') }}"
+      mode: "{{ item.stat.mode | default('unknown') }}"
+  loop: "{{ kubelet_config_stats.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"

@@ -1,0 +1,37 @@
+---
+- name: Audit selected software on Linux hosts
+  hosts: linux
+  gather_facts: true
+  become: false
+
+  tasks:
+
+    - name: Audit Zabbix Agent 2
+      ansible.builtin.import_role:
+        name: zabbix_agent2
+        tasks_from: audit.yml
+      become: true
+      when: audit_zabbix_agent2 | default(true) | bool
+      tags:
+        - zabbix
+        - audit
+
+    - name: Audit Docker
+      ansible.builtin.import_role:
+        name: docker
+        tasks_from: audit.yml
+      become: true
+      when: audit_docker | default(true) | bool
+      tags:
+        - docker
+        - audit
+
+    - name: Audit Kubelet
+      ansible.builtin.import_role:
+        name: kubelet
+        tasks_from: audit.yml
+      become: true
+      when: audit_kubelet | default(true) | bool
+      tags:
+        - kubelet
+        - audit

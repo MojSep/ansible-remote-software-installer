@@ -1,0 +1,15 @@
+---
+zabbix_agent2_enabled: false
+zabbix_agent2_package_name: zabbix-agent2
+zabbix_agent2_package_version: ""
+zabbix_agent2_service_name: zabbix-agent2
+zabbix_agent2_config_path: /etc/zabbix/zabbix_agent2.conf
+zabbix_server: "127.0.0.1"
+zabbix_server_active: ""
+zabbix_agent2_hostname: "{{ inventory_hostname }}"
+zabbix_agent2_listen_port: 10050
+zabbix_agent2_log_file: /var/log/zabbix/zabbix_agent2.log
+zabbix_agent2_manage_service: true
+zabbix_agent2_service_state: started
+zabbix_agent2_service_enabled: true
+zabbix_agent2_action: ""

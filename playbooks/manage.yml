@@ -1,0 +1,13 @@
+---
+- name: Manage existing software services
+  hosts: linux
+  gather_facts: false
+  become: true
+
+  tasks:
+    - name: Manage Zabbix Agent 2
+      ansible.builtin.import_role:
+        name: zabbix_agent2
+        tasks_from: manage.yml
+      when: zabbix_agent2_action is defined
+      tags: [zabbix_restart, zabbix_manage]

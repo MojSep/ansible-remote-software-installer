@@ -1,0 +1,61 @@
+---
+- name: Check whether Zabbix Agent 2 package is installed
+  ansible.builtin.package_facts:
+    manager: auto
+
+- name: Check Zabbix Agent 2 service state
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - is-active
+      - "{{ zabbix_agent2_service_name }}"
+  register: zabbix_agent2_active
+  changed_when: false
+  failed_when: false
+
+- name: Check whether Zabbix Agent 2 service is enabled
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - is-enabled
+      - "{{ zabbix_agent2_service_name }}"
+  register: zabbix_agent2_enabled_state
+  changed_when: false
+  failed_when: false
+
+- name: Inspect configuration file metadata
+  ansible.builtin.stat:
+    path: "{{ zabbix_agent2_config_path }}"
+    get_checksum: true
+  register: zabbix_agent2_config_stat
+
+- name: Read selected non-sensitive configuration directives
+  ansible.builtin.shell: |
+    if [ -r "{{ zabbix_agent2_config_path }}" ]; then
+      grep -E '^[[:space:]]*(Server|ServerActive|Hostname|ListenPort|LogFile)[[:space:]]*=' \
+        "{{ zabbix_agent2_config_path }}" || true
+    fi
+  args:
+    executable: /bin/bash
+  register: zabbix_agent2_safe_config
+  changed_when: false
+  failed_when: false
+  no_log: false
+
+- name: Report Zabbix Agent 2 audit result
+  ansible.builtin.debug:
+    msg:
+      host: "{{ inventory_hostname }}"
+      package_installed: "{{ zabbix_agent2_package_name in ansible_facts.packages }}"
+      package_version: >-
+        {{ (ansible_facts.packages[zabbix_agent2_package_name][0].version
+            if zabbix_agent2_package_name in ansible_facts.packages else 'not installed') }}
+      service_active: "{{ zabbix_agent2_active.stdout | default('unknown') }}"
+      service_enabled: "{{ zabbix_agent2_enabled_state.stdout | default('unknown') }}"
+      config_path: "{{ zabbix_agent2_config_path }}"
+      config_exists: "{{ zabbix_agent2_config_stat.stat.exists | default(false) }}"
+      config_owner: "{{ zabbix_agent2_config_stat.stat.pw_name | default('unknown') }}"
+      config_group: "{{ zabbix_agent2_config_stat.stat.gr_name | default('unknown') }}"
+      config_mode: "{{ zabbix_agent2_config_stat.stat.mode | default('unknown') }}"
+      config_sha256: "{{ zabbix_agent2_config_stat.stat.checksum | default('unavailable') }}"
+      selected_directives: "{{ zabbix_agent2_safe_config.stdout_lines | default([]) }}"

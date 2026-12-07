@@ -1,0 +1,15 @@
+# Managed by Ansible. Local manual changes may be overwritten.
+# Review the variables in inventory/group_vars/all.yml before deployment.
+
+PidFile=/run/zabbix/zabbix_agent2.pid
+LogFile={{ zabbix_agent2_log_file }}
+LogFileSize=10
+
+Server={{ zabbix_server }}
+{% if zabbix_server_active | length > 0 %}
+ServerActive={{ zabbix_server_active }}
+{% endif %}
+Hostname={{ zabbix_agent2_hostname }}
+ListenPort={{ zabbix_agent2_listen_port }}
+
+Include=/etc/zabbix/zabbix_agent2.d/*.conf
